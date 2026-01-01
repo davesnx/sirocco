@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches:
+    - main
+    tags:
+    - '*'
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  OPAMYES: true
+  OPAMJOBS: 4
+  DUNE_CACHE: enabled
+  DUNE_CACHE_STORAGE_MODE: copy
+
+jobs:
+  build:
+    name: Build and test
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+          # JavaScriptCore is available in macos and ubuntu, we haven't added libwebkit2gtk-4.0 to other platforms yet
+          # - windows-latest
+
+    runs-on: ${{ matrix.os }}
+
+    continue-on-error: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Mark workspace as safe for git
+        run: git config --global --add safe.directory "*"
+
+      - name: Restore opam local switch
+        uses: actions/cache@v4
+        with:
+          path: _opam
+          key: opam-switch-${{ runner.os }}-${{ hashFiles('sirocco.opam', 'dune-project') }}
+          restore-keys: |
+            opam-switch-${{ runner.os }}-
+
+      - name: Restore dune build
+        uses: actions/cache@v4
+        with:
+          path: _build
+          key: dune-build-${{ runner.os }}-${{ hashFiles('dune-project', '**/dune') }}
+          restore-keys: |
+            dune-build-${{ runner.os }}-
+
+      - name: Use OCaml (oxcaml)
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ocaml-variants.5.2.0+ox
+          opam-repositories: |
+            oxcaml: git+https://github.com/oxcaml/opam-repository.git
+            default: https://opam.ocaml.org
+          dune-cache: true
+          cache-prefix: v1
+
+      - name: Install dependencies
+        run: make install
+
+      - name: Test
+        run: make test
+
+      - name: Build production binary
+        run: make build-prod
+
+      - name: Upload sirocco binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: sirocco-${{ runner.os }}
+          path: _build/default/bin/sirocco.exe
+          retention-days: 1
+
+  benchmark:
+    name: Benchmark comparison
+    needs: build
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - ubuntu-latest
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download sirocco binary
+        uses: actions/download-artifact@v4
+        with:
+          name: sirocco-${{ runner.os }}
+          path: _build/default/bin
+
+      - name: Make sirocco executable
+        run: chmod +x _build/default/bin/sirocco.exe
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Run benchmark comparison
+        run: ./bench/compare.sh

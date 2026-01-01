@@ -1,0 +1,16 @@
+(library
+ (name jsc)
+ (package jsc)
+ (wrapped false)
+ (flags
+  (:standard -open Base))
+ (libraries base)
+ (foreign_stubs
+  (language c)
+  (names stubs)
+  (flags
+   :standard
+   -I/usr/include/webkitgtk-4.1
+   -I/usr/include/glib-2.0
+   -I/usr/lib/x86_64-linux-gnu/glib-2.0/include))
+ (c_library_flags -ljavascriptcoregtk-4.1 -lgobject-2.0 -lglib-2.0))

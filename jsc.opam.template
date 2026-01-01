@@ -1,0 +1,4 @@
+depexts: [
+  ["libffi-dev" "libjavascriptcoregtk-4.1-0"] {os = "linux" & os-distribution = "debian"}
+  ["libffi-dev" "libjavascriptcoregtk-4.1-0"] {os = "linux" & os-distribution = "ubuntu"}
+]

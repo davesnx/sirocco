@@ -1,0 +1,15 @@
+(executable
+ (name demo)
+ (flags
+  (:standard
+   -extension
+   comprehensions
+   -extension
+   immutable_arrays
+   -extension
+   labeled_tuples
+   -extension
+   layouts
+   -extension
+   mode))
+ (libraries base stdio))

@@ -1,0 +1,7 @@
+(cram
+ (deps
+  %{bin:sirocco}
+  (package sirocco)
+  (glob_files *.js)
+  (glob_files */*.js)
+  (glob_files *.txt)))

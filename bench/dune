@@ -1,0 +1,5 @@
+(executable
+ (name bench)
+ (flags
+  (:standard -open Base))
+ (libraries base stdio jsc runtime apis unix))

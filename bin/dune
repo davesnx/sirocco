@@ -1,0 +1,7 @@
+(executable
+ (name sirocco)
+ (public_name sirocco)
+ (package sirocco)
+ (flags
+  (:standard -open Base))
+ (libraries base stdio runtime apis jsc dune-build-info))
