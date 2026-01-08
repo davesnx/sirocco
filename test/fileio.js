@@ -7,7 +7,7 @@ const _unlinkSync = _fs ? _fs.unlinkSync : unlinkSync;
 const iterations = 1000;
 const testData = "Hello World! This is test data for the benchmark.\n".repeat(100);
 
-console.log("=== File I/O Benchmark ===");
+console.log("File I/O Benchmark");
 
 const start = Date.now();
 

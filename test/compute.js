@@ -1,6 +1,6 @@
 const iterations = 1000000;
 
-console.log("=== Compute Benchmark ===");
+console.log("Compute Benchmark");
 
 function fib(n) {
     if (n <= 1) return n;
