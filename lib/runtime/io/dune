@@ -1,0 +1,10 @@
+(library
+ (name io_backend)
+ (wrapped false)
+ (foreign_stubs
+  (language c)
+  (names io_stubs watch_stubs))
+ (flags
+  (:standard -open Base))
+ (libraries base))
+
