@@ -1,5 +1,5 @@
 (library
  (name apis)
  (flags
-  (:standard -open Base))
- (libraries base stdio jsc runtime luv unix integers))
+  (:standard -open Base -extension comprehensions))
+ (libraries base stdio jsc runtime io_backend unix httpun bigstringaf))
