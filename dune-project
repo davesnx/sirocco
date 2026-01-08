@@ -19,9 +19,13 @@
   (ocaml-variants (= 5.2.0+ox))
    base
    stdio
-   parallel
-   luv
+   threads
    dune-build-info
+   httpun
+   httpun-types
+   angstrom
+   faraday
+   bigstringaf
    (ocamlformat :with-dev-setup)
    (ocaml-lsp-server :with-dev-setup)))
 
