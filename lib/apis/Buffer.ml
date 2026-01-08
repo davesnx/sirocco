@@ -29,7 +29,7 @@ let rec make_buffer ctx bytes =
   let len = Array.length bytes in
   let data =
     JSC.Object.make_array ctx
-      (Array.map bytes ~f:(fun b -> JSC.Value.make_number ctx (Float.of_int b)))
+      [| JSC.Value.make_number ctx (Float.of_int b) for b in bytes |]
   in
   JSC.Object.set_property ctx obj "__data__" data;
   JSC.Object.set_property ctx obj buffer_marker (JSC.Value.make_bool ctx true);
@@ -56,9 +56,7 @@ let rec make_buffer ctx bytes =
             Stdlib.String.init (Array.length data) (fun i ->
                 Char.of_int_exn (data.(i) land 0xFF))
           else if String.equal encoding "hex" then
-            Array.to_list data
-            |> List.map ~f:(fun b -> Printf.sprintf "%02x" b)
-            |> String.concat
+            String.concat [ Printf.sprintf "%02x" b for b in Array.to_list data ]
           else if String.equal encoding "base64" then (
             let chars =
               "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -203,13 +201,10 @@ let buffer_from ctx args =
       in
       let bytes =
         if String.equal encoding "utf8" || String.equal encoding "utf-8" then
-          let len = String.length str in
-          Array.init len ~f:(fun i -> Char.to_int (String.get str i))
+          [| Char.to_int c for c in String.to_array str |]
         else if String.equal encoding "hex" then
           let len = String.length str / 2 in
-          Array.init len ~f:(fun i ->
-              let hex = String.sub str ~pos:(i * 2) ~len:2 in
-              Int.of_string ("0x" ^ hex))
+          [| Int.of_string ("0x" ^ String.sub str ~pos:(i * 2) ~len:2) for i = 0 to len - 1 |]
         else if String.equal encoding "base64" then (
           let decode_char c =
             match c with
@@ -248,8 +243,7 @@ let buffer_from ctx args =
           done;
           result)
         else
-          let len = String.length str in
-          Array.init len ~f:(fun i -> Char.to_int (String.get str i))
+          [| Char.to_int c for c in String.to_array str |]
       in
       make_buffer ctx bytes
     else if JSC.Object.is_array ctx input then (
