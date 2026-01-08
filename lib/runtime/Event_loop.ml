@@ -1,92 +1,124 @@
-let loop = Luv.Loop.default ()
+let io_backend = lazy (Io_backend.create ())
+let io_handler : (Io_backend.event array -> unit) option ref = ref None
 
-type timer_entry = {
-  handle : Luv.Timer.t;
-  callback : JSC.Object.t;
-  ctx : JSC.Context.t;
-  is_interval : bool;
-  pool_idx : int; (* Index in pool, -1 if not from pool *)
-}
+let register_io_handler handler =
+  io_handler := Some handler
 
-(* Timer handle pool - reuse handles instead of creating/destroying *)
-module Timer_pool = struct
-  let pool_size = 64
-  let pool : Luv.Timer.t option array = Array.create ~len:pool_size None
-  let available : int Queue.t = Queue.create ()
-  let initialized = ref false
+let signal_handler : (unit -> unit) option ref = ref None
+let signal_check : (unit -> bool) option ref = ref None
 
-  let init_pool () =
-    if not !initialized then (
-      for i = 0 to pool_size - 1 do
-        match Luv.Timer.init ~loop () with
-        | Ok handle ->
-            Array.set pool i (Some handle);
-            Queue.enqueue available i
-        | Error _ -> ()
-      done;
-      initialized := true)
+let register_signal_handler ~process ~has_pending =
+  signal_handler := Some process;
+  signal_check := Some has_pending
 
-  let acquire () =
-    match Queue.dequeue available with
-    | Some idx -> (
-        match Array.get pool idx with
-        | Some handle -> Some (handle, idx)
-        | None -> None)
-    | None -> (
-        (* Pool exhausted, create new handle *)
-        match Luv.Timer.init ~loop () with
-        | Ok handle -> Some (handle, -1)
-        | Error _ -> None)
+external clock_gettime_ns : unit -> Int64.t = "caml_clock_gettime_ns"
 
-  let release idx =
-    if idx >= 0 && idx < pool_size then Queue.enqueue available idx
-  (* If idx = -1, handle was created outside pool, let it be GC'd *)
-end
+let initialized = ref false
+let pending_io = ref 0
 
-let max_timers = 4096
-let timers : timer_entry option array = Array.create ~len:max_timers None
-let next_timer_id = ref 1
-let init () = Timer_pool.init_pool ()
-let run () = ignore (Luv.Loop.run ~loop ~mode:`DEFAULT () : bool)
-let run_once () = ignore (Luv.Loop.run ~loop ~mode:`NOWAIT () : bool)
+let[@zero_alloc] incr_pending_io () = Int.incr pending_io
+let[@zero_alloc] decr_pending_io () = Int.decr pending_io
+
+let init () =
+  if not !initialized then begin
+    initialized := true;
+    let backend = Lazy.force io_backend in
+    let now = clock_gettime_ns () in
+    Timer_wheel.set_current_time now;
+    Thread_pool.init backend
+  end
+
+let get_monotonic_time_ns () = clock_gettime_ns ()
+
+let[@zero_alloc assume] calculate_timeout () =
+  match Timer_wheel.next_deadline () with
+  | None ->
+      if !pending_io > 0 || Thread_pool.pending_count () > 0 then
+        1000
+      else
+        -1
+  | Some deadline ->
+      let now = clock_gettime_ns () in
+      let deadline_u = Int64_u.of_int64 deadline in
+      let now_u = Int64_u.of_int64 now in
+      let delta_ns = Int64_u.O.(-) deadline_u now_u in
+      let zero = Int64_u.of_int64 0L in
+      if Int64_u.compare delta_ns zero <= 0 then 0
+      else begin
+        let round_up = Int64_u.of_int64 999_999L in
+        let one_ms = Int64_u.of_int64 1_000_000L in
+        let delta_plus = Int64_u.O.(+) delta_ns round_up in
+        let ms = Int64_u.to_int_trunc (Int64_u.O.(/) delta_plus one_ms) in
+        Int.max 1 ms
+      end
+
+let _has_work () =
+  Timer_wheel.has_pending () ||
+  !pending_io > 0 ||
+  Thread_pool.pending_count () > 0 ||
+  Thread_pool.completion_count () > 0
+
+let run_once () =
+  let backend = Lazy.force io_backend in
+  let now = clock_gettime_ns () in
+
+  let expired_callbacks = Timer_wheel.tick ~now_ns:now in
+  List.iter expired_callbacks ~f:(fun (callback_id, is_repeating) ->
+    if is_repeating then
+      Callback_registry.invoke callback_id
+    else
+      Callback_registry.invoke_and_unregister callback_id
+  );
+
+  let completions = Thread_pool.drain_completions () in
+  List.iter completions ~f:(fun callback_id ->
+    Int.decr pending_io;
+    Callback_registry.invoke_and_unregister callback_id
+  );
+
+  (match !signal_handler with
+   | Some handler -> handler ()
+   | None -> ());
+
+  let has_timers = Timer_wheel.has_pending () in
+  let has_io = !pending_io > 0 || Thread_pool.pending_count () > 0 || Thread_pool.completion_count () > 0 in
+  let has_signals = match !signal_check with
+    | Some check -> check ()
+    | None -> false
+  in
+
+  if not has_timers && not has_io && not has_signals then
+    false
+  else begin
+    let timeout = calculate_timeout () in
+    let events = Io_backend.poll backend ~timeout_ms:timeout in
+
+    (match !io_handler with
+     | Some handler -> handler events
+     | None -> ());
+
+    true
+  end
+
+let run () =
+  while run_once () do () done
 
 let set_timer ~ctx ~callback ~delay ~repeat =
-  let timer_id = !next_timer_id in
-  Int.incr next_timer_id;
-  if timer_id >= max_timers then -1
-  else (
-    JSC.Value.protect ctx callback;
-    match Timer_pool.acquire () with
-    | None ->
-        JSC.Value.unprotect ctx callback;
-        -1
-    | Some (handle, pool_idx) -> (
-        let entry =
-          { handle; callback; ctx; is_interval = repeat > 0; pool_idx }
-        in
-        Array.set timers timer_id (Some entry);
-        let timer_callback _ =
-          (match JSC.Object.call_as_function ctx callback [||] with
-          | Ok _ -> ()
-          | Error exn_value ->
-              let exn = JSC.Exception.of_js_value ctx exn_value in
-              Stdio.eprintf "Uncaught exception in timer callback: %s\n%!"
-                (JSC.Exception.to_string exn));
-          if not entry.is_interval then (
-            JSC.Value.unprotect ctx callback;
-            Array.set timers timer_id None;
-            (* Return handle to pool instead of closing *)
-            if pool_idx >= 0 then Timer_pool.release pool_idx
-            else Luv.Handle.close handle (fun () -> ()))
-        in
-        let repeat_ms = if repeat > 0 then repeat else 0 in
-        match Luv.Timer.start handle delay ~repeat:repeat_ms timer_callback with
-        | Ok () -> timer_id
-        | Error _ ->
-            Array.set timers timer_id None;
-            JSC.Value.unprotect ctx callback;
-            if pool_idx >= 0 then Timer_pool.release pool_idx;
-            -1))
+  init ();
+  let callback_id = Callback_registry.register ~ctx ~callback in
+  if callback_id < 0 then -1
+  else begin
+    let now = clock_gettime_ns () in
+    let delay_ns = Int64.(of_int delay * 1_000_000L) in
+    let repeat_ns = Int64.(of_int repeat * 1_000_000L) in
+    let deadline = Int64.(now + delay_ns) in
+    let timer_id = Timer_wheel.insert ~deadline_ns:deadline ~callback_id ~repeat_ns in
+    if timer_id < 0 then begin
+      ignore (Callback_registry.unregister callback_id : bool);
+      -1
+    end else
+      timer_id
+  end
 
 let set_timeout ~ctx ~callback ~delay =
   set_timer ~ctx ~callback ~delay ~repeat:0
@@ -95,15 +127,23 @@ let set_interval ~ctx ~callback ~delay =
   set_timer ~ctx ~callback ~delay ~repeat:delay
 
 let clear_timer timer_id =
-  if timer_id >= 0 && timer_id < max_timers then
-    match Array.get timers timer_id with
-    | None -> ()
-    | Some entry ->
-        JSC.Value.unprotect entry.ctx entry.callback;
-        let _ = Luv.Timer.stop entry.handle in
-        Array.set timers timer_id None;
-        (* Return handle to pool instead of closing *)
-        if entry.pool_idx >= 0 then Timer_pool.release entry.pool_idx
-        else Luv.Handle.close entry.handle (fun () -> ())
+  match Timer_wheel.cancel timer_id with
+  | Some callback_id -> ignore (Callback_registry.unregister callback_id : bool)
+  | None -> ()
 
-let has_pending_work () = Luv.Loop.alive loop
+let submit_async ~ctx ~work ~on_complete =
+  init ();
+  let callback_id = Callback_registry.register ~ctx ~callback:on_complete in
+  if callback_id < 0 then false
+  else begin
+    Int.incr pending_io;
+    Thread_pool.submit ~work ~callback_id;
+    true
+  end
+
+let has_pending_work () =
+  Timer_wheel.has_pending () ||
+  !pending_io > 0 ||
+  Thread_pool.pending_count () > 0 ||
+  Thread_pool.completion_count () > 0 ||
+  Callback_registry.count () > 0

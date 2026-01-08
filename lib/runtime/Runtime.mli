@@ -6,7 +6,7 @@ type t
 val create : unit -> t
 (** Create a new runtime instance *)
 
-val eval : t -> string -> (JSC.Value.t, JSC.Exception.t) result
+val eval : t -> string -> (JSC.Value.t, JSC.Exception.t) Result.t
 (** Execute a JavaScript string and return the result. Returns [Error exn] if
     evaluation throws. *)
 
@@ -14,7 +14,7 @@ val eval_exn : t -> string -> JSC.Value.t
 (** Execute a JavaScript string and return the result. Raises [JSC.Js_exception]
     if evaluation throws. *)
 
-val eval_file : t -> string -> (JSC.Value.t, JSC.Exception.t) result
+val eval_file : t -> string -> (JSC.Value.t, JSC.Exception.t) Result.t
 (** Execute a JavaScript file and return the result. Returns [Error exn] if
     evaluation throws. *)
 

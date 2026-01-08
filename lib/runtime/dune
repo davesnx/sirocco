@@ -1,6 +1,9 @@
 (library
  (name runtime)
  (wrapped false)
+ (foreign_stubs
+  (language c)
+  (names time_stubs))
  (flags
-  (:standard -open Base))
- (libraries base stdio luv jsc))
+  (:standard -open Base -extension layouts -extension comprehensions))
+ (libraries base stdio threads jsc io_backend unboxed.int64_u))
