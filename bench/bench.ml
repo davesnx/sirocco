@@ -107,7 +107,7 @@ let benchmark_example config path =
 let () =
   let config = parse_args () in
   Stdio.printf "Benchmark\n";
-  Stdio.printf "=================\n";
+  Stdio.printf "\n";
   Stdio.printf "Iterations: %d, Warmup: %b\n\n" config.iterations config.warmup;
   let files = discover_files_to_run config.directory config.filter in
   if List.is_empty files then (

@@ -16,7 +16,7 @@ let print_header () =
   Stdio.print_endline "";
   Stdio.print_endline "Benchmark Results";
   Stdio.print_endline
-    "==================================================================================";
+    "";
   Stdio.print_endline header_line;
   Stdio.print_endline separator_line
 

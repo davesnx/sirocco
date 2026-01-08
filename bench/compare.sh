@@ -46,7 +46,6 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 PURPLE='\033[0;35m'
-CYAN='\033[0;36m'
 RESET='\033[0m'
 BOLD='\033[1m'
 
@@ -60,7 +59,6 @@ check_command() {
 check_command bun
 check_command node
 check_command bc
-check_command python3
 
 SIROCCO="$PROJECT_DIR/_build/default/bin/sirocco.exe"
 
@@ -101,10 +99,12 @@ time_cmd() {
             eval "$cmd" > /dev/null 2>&1 || true
         fi
 
-        start=$(python3 -c 'import time; print(time.time() * 1000)')
+        # Use nanosecond timestamps from date - no Python overhead
+        start=$(date +%s%N)
         eval "$cmd" > /dev/null 2>&1 || true
-        end=$(python3 -c 'import time; print(time.time() * 1000)')
-        elapsed=$(echo "$end - $start" | bc)
+        end=$(date +%s%N)
+        # Convert nanoseconds to milliseconds
+        elapsed=$(echo "scale=2; ($end - $start) / 1000000" | bc)
         total=$(echo "$total + $elapsed" | bc)
     done
 
