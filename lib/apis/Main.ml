@@ -19,6 +19,7 @@ let register_all ctx =
   Console.register ctx;
   Process.register ctx;
   Timers.register ctx;
+  Performance.register ctx;
   Fs.register ctx;
   Path.register ctx;
   Url.register ctx;
