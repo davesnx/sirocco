@@ -7,6 +7,7 @@
 # Options:
 #   -n, --iterations N    Number of runs per benchmark (default: 5)
 #   -f, --filter PATTERN  Only run benchmarks matching pattern
+#   --run-as-cli          Measure full process time (default: true)
 #   -h, --help            Show this help
 #
 
@@ -14,6 +15,7 @@ set -e
 
 ITERATIONS=5
 FILTER=""
+RUN_AS_CLI=true
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -25,14 +27,24 @@ while [[ $# -gt 0 ]]; do
             FILTER="$2"
             shift 2
             ;;
+        --run-as-cli)
+            RUN_AS_CLI="$2"
+            shift 2
+            ;;
         -h|--help)
             echo "Usage: ./bench/compare.sh [OPTIONS]"
             echo ""
             echo "Options:"
             echo "  -n, --iterations N    Number of runs per benchmark (default: 5)"
             echo "  -f, --filter PATTERN  Only run benchmarks matching pattern"
+            echo "  --run-as-cli BOOL     Measure full process time including startup (default: true)"
+            echo "                        Set to false to use JS-internal timing via performance.now()"
             echo "  -h, --help            Show this help"
             exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 1
             ;;
     esac
 done
@@ -81,6 +93,11 @@ echo -e "${BOLD}              Sirocco vs Bun vs Node Performance Comparison${RES
 echo -e "${BOLD}═══════════════════════════════════════════════════════════════════════════${RESET}"
 echo ""
 echo -e "Iterations per benchmark: ${PURPLE}$ITERATIONS${RESET}"
+if [ "$RUN_AS_CLI" = "true" ]; then
+    echo -e "Timing mode: ${PURPLE}CLI (full process time)${RESET}"
+else
+    echo -e "Timing mode: ${PURPLE}JS (execution only via performance.now())${RESET}"
+fi
 echo -e "Sirocco: ${PURPLE}${SIROCCO_VERSION}${RESET}"
 echo -e "Bun:     ${PURPLE}$(bun --version)${RESET}"
 echo -e "Node:    ${PURPLE}$(node --version)${RESET}"
@@ -88,10 +105,10 @@ echo ""
 
 declare -a RESULTS
 
-time_cmd() {
+# Measures full process time (startup + execution + teardown)
+time_cmd_cli() {
     local cmd="$1"
-    local name="$2"
-    local total=0
+    local total_us=0
 
     for ((i=1; i<=ITERATIONS; i++)); do
         # Warmup on first iteration
@@ -99,36 +116,102 @@ time_cmd() {
             eval "$cmd" > /dev/null 2>&1 || true
         fi
 
-        # Use nanosecond timestamps from date - no Python overhead
-        start=$(date +%s%N)
+        # Use bash's EPOCHREALTIME (seconds.microseconds) - no external deps
+        local start=$EPOCHREALTIME
         eval "$cmd" > /dev/null 2>&1 || true
-        end=$(date +%s%N)
-        # Convert nanoseconds to milliseconds
-        elapsed=$(echo "scale=2; ($end - $start) / 1000000" | bc)
-        total=$(echo "$total + $elapsed" | bc)
+        local end=$EPOCHREALTIME
+        # Convert to microseconds (remove decimal point)
+        local start_us=${start/./}
+        local end_us=${end/./}
+        local elapsed_us=$((end_us - start_us))
+        total_us=$((total_us + elapsed_us))
     done
 
-    avg=$(echo "scale=2; $total / $ITERATIONS" | bc)
-    echo "$avg"
+    # Convert microseconds to milliseconds with 2 decimal places
+    local avg_us=$((total_us / ITERATIONS))
+    local ms=$((avg_us / 1000))
+    local frac=$(( (avg_us % 1000) / 10 ))
+    printf "%d.%02d" "$ms" "$frac"
 }
+
+# Measures JS execution time only via performance.now()
+time_cmd_js() {
+    local runtime="$1"
+    local script="$2"
+    local total_us=0
+    local samples=0
+
+    # Wrapper that times the actual script execution
+    local wrapper="const __benchStart = performance.now(); "
+    wrapper+="$(cat "$script"); "
+    wrapper+="console.log('__BENCH_TIME__:' + (performance.now() - __benchStart));"
+
+    for ((i=1; i<=ITERATIONS; i++)); do
+        # Warmup on first iteration
+        if [ $i -eq 1 ]; then
+            $runtime -e "$wrapper" > /dev/null 2>&1 || true
+        fi
+
+        # Run and extract timing from output
+        local output
+        output=$($runtime -e "$wrapper" 2>/dev/null || true)
+        local elapsed
+        elapsed=$(echo "$output" | grep '__BENCH_TIME__:' | tail -1 | cut -d: -f2)
+
+        if [ -n "$elapsed" ]; then
+            # Convert ms to microseconds for accumulation
+            local elapsed_us=$(echo "$elapsed * 1000" | bc | cut -d. -f1)
+            total_us=$((total_us + elapsed_us))
+            samples=$((samples + 1))
+        fi
+    done
+
+    # Return N/A if no valid samples (runtime doesn't support performance.now())
+    if [ $samples -eq 0 ]; then
+        echo "N/A"
+        return
+    fi
+
+    # Convert microseconds to milliseconds with 2 decimal places
+    local avg_us=$((total_us / samples))
+    local ms=$((avg_us / 1000))
+    local frac=$(( (avg_us % 1000) / 10 ))
+    printf "%d.%02d" "$ms" "$frac"
+}
+
 
 find_winner() {
     local sirocco_ms="$1"
     local bun_ms="$2"
     local node_ms="$3"
 
-    # Find minimum
-    local min="$sirocco_ms"
-    local winner="sirocco"
-
-    if (( $(echo "$bun_ms < $min" | bc -l) )); then
-        min="$bun_ms"
-        winner="bun"
+    # Handle N/A values
+    if [ "$sirocco_ms" = "N/A" ] && [ "$bun_ms" = "N/A" ] && [ "$node_ms" = "N/A" ]; then
+        echo "none"
+        return
     fi
 
-    if (( $(echo "$node_ms < $min" | bc -l) )); then
-        min="$node_ms"
-        winner="node"
+    # Find minimum among valid values
+    local min=""
+    local winner=""
+
+    if [ "$sirocco_ms" != "N/A" ]; then
+        min="$sirocco_ms"
+        winner="sirocco"
+    fi
+
+    if [ "$bun_ms" != "N/A" ]; then
+        if [ -z "$min" ] || (( $(echo "$bun_ms < $min" | bc -l) )); then
+            min="$bun_ms"
+            winner="bun"
+        fi
+    fi
+
+    if [ "$node_ms" != "N/A" ]; then
+        if [ -z "$min" ] || (( $(echo "$node_ms < $min" | bc -l) )); then
+            min="$node_ms"
+            winner="node"
+        fi
     fi
 
     echo "$winner"
@@ -142,19 +225,28 @@ format_comparison() {
     local winner=$(find_winner "$sirocco_ms" "$bun_ms" "$node_ms")
 
     case $winner in
+        none)
+            echo -e "  ${YELLOW}No valid timing data${RESET}"
+            ;;
         sirocco)
-            local vs_bun=$(echo "scale=2; $bun_ms / $sirocco_ms" | bc)
-            local vs_node=$(echo "scale=2; $node_ms / $sirocco_ms" | bc)
+            local vs_bun="N/A"
+            local vs_node="N/A"
+            [ "$bun_ms" != "N/A" ] && vs_bun=$(echo "scale=2; $bun_ms / $sirocco_ms" | bc)
+            [ "$node_ms" != "N/A" ] && vs_node=$(echo "scale=2; $node_ms / $sirocco_ms" | bc)
             echo -e "  ${GREEN}Sirocco wins${RESET} (${vs_bun}x vs Bun, ${vs_node}x vs Node)"
             ;;
         bun)
-            local vs_sirocco=$(echo "scale=2; $sirocco_ms / $bun_ms" | bc)
-            local vs_node=$(echo "scale=2; $node_ms / $bun_ms" | bc)
+            local vs_sirocco="N/A"
+            local vs_node="N/A"
+            [ "$sirocco_ms" != "N/A" ] && vs_sirocco=$(echo "scale=2; $sirocco_ms / $bun_ms" | bc)
+            [ "$node_ms" != "N/A" ] && vs_node=$(echo "scale=2; $node_ms / $bun_ms" | bc)
             echo -e "  ${RED}Bun wins${RESET} (${vs_sirocco}x vs Sirocco, ${vs_node}x vs Node)"
             ;;
         node)
-            local vs_sirocco=$(echo "scale=2; $sirocco_ms / $node_ms" | bc)
-            local vs_bun=$(echo "scale=2; $bun_ms / $node_ms" | bc)
+            local vs_sirocco="N/A"
+            local vs_bun="N/A"
+            [ "$sirocco_ms" != "N/A" ] && vs_sirocco=$(echo "scale=2; $sirocco_ms / $node_ms" | bc)
+            [ "$bun_ms" != "N/A" ] && vs_bun=$(echo "scale=2; $bun_ms / $node_ms" | bc)
             echo -e "  ${RED}Node wins${RESET} (${vs_sirocco}x vs Sirocco, ${vs_bun}x vs Bun)"
             ;;
     esac
@@ -174,20 +266,33 @@ find "$TEST_DIR" -name "*.js" -type f | sort | while read -r script; do
     echo -e "${BOLD}Benchmark: ${YELLOW}$name_display${RESET}"
     echo -e "${BOLD}─────────────────────────────────────────${RESET}"
 
-    # Run with Sirocco
-    echo -n "  Sirocco: "
-    sirocco_time=$(time_cmd "cd '$PROJECT_DIR' && $SIROCCO 'test/$rel_path'" "sirocco")
-    echo -e "${sirocco_time} ms"
+    if [ "$RUN_AS_CLI" = "true" ]; then
+        # CLI mode: measure full process time
+        echo -n "  Sirocco: "
+        sirocco_time=$(time_cmd_cli "cd '$PROJECT_DIR' && $SIROCCO 'test/$rel_path'")
+        echo -e "${sirocco_time} ms"
 
-    # Run with Bun
-    echo -n "  Bun:     "
-    bun_time=$(time_cmd "cd '$PROJECT_DIR' && bun 'test/$rel_path'" "bun")
-    echo -e "${bun_time} ms"
+        echo -n "  Bun:     "
+        bun_time=$(time_cmd_cli "cd '$PROJECT_DIR' && bun 'test/$rel_path'")
+        echo -e "${bun_time} ms"
 
-    # Run with Node
-    echo -n "  Node:    "
-    node_time=$(time_cmd "cd '$PROJECT_DIR' && node 'test/$rel_path'" "node")
-    echo -e "${node_time} ms"
+        echo -n "  Node:    "
+        node_time=$(time_cmd_cli "cd '$PROJECT_DIR' && node 'test/$rel_path'")
+        echo -e "${node_time} ms"
+    else
+        # JS mode: measure execution time via performance.now()
+        echo -n "  Sirocco: "
+        sirocco_time=$(time_cmd_js "$SIROCCO" "$script")
+        echo -e "${sirocco_time} ms"
+
+        echo -n "  Bun:     "
+        bun_time=$(time_cmd_js "bun" "$script")
+        echo -e "${bun_time} ms"
+
+        echo -n "  Node:    "
+        node_time=$(time_cmd_js "node" "$script")
+        echo -e "${node_time} ms"
+    fi
 
     format_comparison "$sirocco_time" "$bun_time" "$node_time"
 
