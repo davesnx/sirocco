@@ -33,7 +33,7 @@ pin: # pin dependencies
 
 .PHONY: clean
 clean: ## Clean artifacts
-	$(DUNE) clean
+	$(DUNE) clean --root .
 
 .PHONY: format
 format: ## Format the codebase with ocamlformat
