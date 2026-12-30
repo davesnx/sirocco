@@ -1,0 +1,15 @@
+{
+  "name": "sirocco-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rolldown mitata-bench.js -o dist/mitata-bundle.js --format iife",
+    "bench:node": "npm run build && node dist/mitata-bundle.js",
+    "bench:bun": "npm run build && bun dist/mitata-bundle.js",
+    "bench:sirocco": "npm run build && ../_build/default/bin/sirocco.exe dist/mitata-bundle.js"
+  },
+  "devDependencies": {
+    "mitata": "^1.0.34",
+    "rolldown": "^1.0.0-beta.8"
+  }
+}

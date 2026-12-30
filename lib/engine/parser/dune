@@ -1,0 +1,3 @@
+(library
+ (name engine_parser)
+ (libraries engine_ast flow_parser))

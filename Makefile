@@ -83,9 +83,41 @@ test-promote: ## Runs the tests and updates snapshots
 	$(DUNE) build $(DUNE_FLAGS) @runtest --auto-promote
 
 .PHONY: bench
-bench: ## Run the tests
+bench: ## Run the JSC backend benchmarks
 	$(DUNE) exec $(DUNE_FLAGS) ./bench/bench.exe
 
 .PHONY: bench-compare
-bench-compare: build-prod ## Run the benchmarks comparison
+bench-compare: build-prod ## Run the JSC benchmarks comparison (Sirocco vs Bun vs Node)
 	./bench/compare.sh
+
+.PHONY: bench-engine
+bench-engine: ## Run engine bytecode benchmarks with statistical analysis
+	$(DUNE) exec $(DUNE_FLAGS) ./bench/engine_bench.exe
+
+.PHONY: bench-engine-json
+bench-engine-json: ## Run engine benchmarks and output JSON
+	$(DUNE) exec $(DUNE_FLAGS) ./bench/engine_bench.exe -- --json
+
+.PHONY: bench-engine-save-baseline
+bench-engine-save-baseline: ## Save a targeted engine baseline under the locked protocol
+	bash "scripts/bench-engine-protocol.sh" save-baseline
+
+.PHONY: bench-engine-compare
+bench-engine-compare: ## Compare against the targeted baseline under the locked protocol
+	bash "scripts/bench-engine-protocol.sh" compare-baseline
+
+.PHONY: bench-engine-report
+bench-engine-report: ## Run engine benchmarks with JSON + Markdown reports
+	bash "scripts/bench-engine-protocol.sh" full-report
+
+.PHONY: bench-engine-targeted
+bench-engine-targeted: ## Run the locked targeted engine benchmark set
+	bash "scripts/bench-engine-protocol.sh" targeted
+
+.PHONY: bench-engine-targeted-report
+bench-engine-targeted-report: ## Run targeted engine benchmarks with reports
+	bash "scripts/bench-engine-protocol.sh" targeted-report
+
+.PHONY: bench-engines-compare
+bench-engines-compare: build-prod ## Compare engine vs JSC vs Bun vs Node on engine benchmarks
+	bash "scripts/bench-engine-protocol.sh" compare-targeted

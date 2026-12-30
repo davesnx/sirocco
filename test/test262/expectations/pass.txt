@@ -1,0 +1,11 @@
+# test262 expectations — auto-generated
+# Tests listed here are expected to pass
+language/expressions/addition/S11.6.1_A4_T1.js
+language/expressions/addition/S11.6.1_A4_T2.js
+language/expressions/addition/S11.6.1_A4_T3.js
+language/expressions/addition/S11.6.1_A4_T4.js
+language/expressions/addition/S11.6.1_A4_T5.js
+language/expressions/addition/S11.6.1_A4_T6.js
+language/expressions/addition/S11.6.1_A4_T7.js
+language/expressions/addition/S11.6.1_A4_T8.js
+language/expressions/addition/S11.6.1_A4_T9.js

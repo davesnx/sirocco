@@ -3,3 +3,9 @@
  (flags
   (:standard -open Base))
  (libraries base stdio jsc runtime apis unix))
+
+(executable
+ (name engine_bench)
+ (flags
+  (:standard -open Base))
+ (libraries base stdio unix engine_vm engine_value engine_bytecode engine_parser engine_analyzer engine_builtins))

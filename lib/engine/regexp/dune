@@ -1,0 +1,3 @@
+(library
+ (name engine_regexp)
+ (libraries base engine_value engine_unicode))

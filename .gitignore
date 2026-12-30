@@ -3,4 +3,7 @@ _opam/
 *.install
 .merlin
 bench/reports/
-
+bench/node_modules/
+bench/dist/
+bench/package-lock.json
+test/test262/test262/

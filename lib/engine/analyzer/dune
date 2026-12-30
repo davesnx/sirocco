@@ -1,0 +1,3 @@
+(library
+ (name engine_analyzer)
+ (libraries engine_ast))

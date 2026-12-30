@@ -1,0 +1,3 @@
+(executable
+ (name debug_bytecode)
+ (libraries engine_parser engine_analyzer engine_bytecode))

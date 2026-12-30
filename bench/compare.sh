@@ -141,20 +141,27 @@ time_cmd_js() {
     local total_us=0
     local samples=0
 
-    # Wrapper that times the actual script execution
-    local wrapper="const __benchStart = performance.now(); "
-    wrapper+="$(cat "$script"); "
-    wrapper+="console.log('__BENCH_TIME__:' + (performance.now() - __benchStart));"
+    # Create a temp file with the timing wrapper
+    local tmpfile=$(mktemp /tmp/bench_XXXXXX.js)
+    trap "rm -f $tmpfile" RETURN
+
+    cat > "$tmpfile" << 'WRAPPER_START'
+const __benchStart = performance.now();
+WRAPPER_START
+    cat "$script" >> "$tmpfile"
+    cat >> "$tmpfile" << 'WRAPPER_END'
+console.log('__BENCH_TIME__:' + (performance.now() - __benchStart));
+WRAPPER_END
 
     for ((i=1; i<=ITERATIONS; i++)); do
         # Warmup on first iteration
         if [ $i -eq 1 ]; then
-            $runtime -e "$wrapper" > /dev/null 2>&1 || true
+            $runtime "$tmpfile" > /dev/null 2>&1 || true
         fi
 
         # Run and extract timing from output
         local output
-        output=$($runtime -e "$wrapper" 2>/dev/null || true)
+        output=$($runtime "$tmpfile" 2>/dev/null || true)
         local elapsed
         elapsed=$(echo "$output" | grep '__BENCH_TIME__:' | tail -1 | cut -d: -f2)
 

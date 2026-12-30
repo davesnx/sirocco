@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-03-12_20-22-27",
+    "commit": "test123"
+  },
+  "results": [
+{
+  "name": "array_push",
+  "file": "bench/engine/array_push.js",
+  "stats": {
+    "mean_ns": 751403434.67,
+    "median_ns": 750829056.00,
+    "stddev_ns": 1056859.54,
+    "min_ns": 750758144.00,
+    "max_ns": 752623104.00,
+    "p5_ns": 750765235.20,
+    "p95_ns": 752443699.20,
+    "cv": 0.00,
+    "ci_lower_ns": 750207485.51,
+    "ci_upper_ns": 752599383.82,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [750758144.00,750829056.00,752623104.00],
+    "gc": {
+      "avg_minor_words": 8040362.00,
+      "avg_major_words": 50053956.00,
+      "avg_minor_collections": 482.00,
+      "avg_major_collections": 241.00
+    }
+  },
+  "phases": {
+    "parse_ns": 211000.44,
+    "analyze_ns": 15974.04,
+    "compile_ns": 39815.90,
+    "execute_ns": 751987218.86,
+    "total_ns": 752254009.25
+  }
+},
+{
+  "name": "class_creation",
+  "file": "bench/engine/class_creation.js",
+  "stats": {
+    "mean_ns": 412495530.67,
+    "median_ns": 420666880.00,
+    "stddev_ns": 26195096.99,
+    "min_ns": 383188736.00,
+    "max_ns": 433630976.00,
+    "p5_ns": 386936550.40,
+    "p95_ns": 432334566.40,
+    "cv": 0.06,
+    "ci_lower_ns": 382852987.92,
+    "ci_upper_ns": 442138073.42,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [383188736.00,420666880.00,433630976.00],
+    "gc": {
+      "avg_minor_words": 7896200.00,
+      "avg_major_words": 22045233.00,
+      "avg_minor_collections": 173.67,
+      "avg_major_collections": 86.67
+    }
+  },
+  "phases": {
+    "parse_ns": 262975.69,
+    "analyze_ns": 25033.95,
+    "compile_ns": 52928.92,
+    "execute_ns": 367195129.39,
+    "total_ns": 367536067.96
+  }
+},
+{
+  "name": "closure_capture",
+  "file": "bench/engine/closure_capture.js",
+  "stats": {
+    "mean_ns": 498679210.67,
+    "median_ns": 498067712.00,
+    "stddev_ns": 4466450.07,
+    "min_ns": 494550016.00,
+    "max_ns": 503419904.00,
+    "p5_ns": 494901785.60,
+    "p95_ns": 502884684.80,
+    "cv": 0.01,
+    "ci_lower_ns": 493624946.61,
+    "ci_upper_ns": 503733474.72,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [494550016.00,498067712.00,503419904.00],
+    "gc": {
+      "avg_minor_words": 8799894.00,
+      "avg_major_words": 52391052.33,
+      "avg_minor_collections": 144.00,
+      "avg_major_collections": 70.33
+    }
+  },
+  "phases": {
+    "parse_ns": 207901.00,
+    "analyze_ns": 19073.49,
+    "compile_ns": 39100.65,
+    "execute_ns": 562463998.79,
+    "total_ns": 562730073.93
+  }
+},
+{
+  "name": "dispatch",
+  "file": "bench/engine/dispatch.js",
+  "stats": {
+    "mean_ns": 134687146.67,
+    "median_ns": 135220224.00,
+    "stddev_ns": 1492582.40,
+    "min_ns": 133001216.00,
+    "max_ns": 135840000.00,
+    "p5_ns": 133223116.80,
+    "p95_ns": 135778022.40,
+    "cv": 0.01,
+    "ci_lower_ns": 132998130.68,
+    "ci_upper_ns": 136376162.66,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [133001216.00,135220224.00,135840000.00],
+    "gc": {
+      "avg_minor_words": 13839148.00,
+      "avg_major_words": 26480.00,
+      "avg_minor_collections": 19.00,
+      "avg_major_collections": 3.00
+    }
+  },
+  "phases": {
+    "parse_ns": 115871.43,
+    "analyze_ns": 10013.58,
+    "compile_ns": 19073.49,
+    "execute_ns": 122097015.38,
+    "total_ns": 122241973.88
+  }
+},
+{
+  "name": "gc_pressure",
+  "file": "bench/engine/gc_pressure.js",
+  "stats": {
+    "mean_ns": 115694848.00,
+    "median_ns": 114177024.00,
+    "stddev_ns": 4380434.45,
+    "min_ns": 112275200.00,
+    "max_ns": 120632320.00,
+    "p5_ns": 112465382.40,
+    "p95_ns": 119986790.40,
+    "cv": 0.04,
+    "ci_lower_ns": 110737919.79,
+    "ci_upper_ns": 120651776.21,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [112275200.00,114177024.00,120632320.00],
+    "gc": {
+      "avg_minor_words": 15264338.00,
+      "avg_major_words": 194121.00,
+      "avg_minor_collections": 21.00,
+      "avg_major_collections": 4.00
+    }
+  },
+  "phases": {
+    "parse_ns": 198125.84,
+    "analyze_ns": 18835.07,
+    "compile_ns": 38146.97,
+    "execute_ns": 118304014.21,
+    "total_ns": 118559122.09
+  }
+},
+{
+  "name": "json_parse",
+  "file": "bench/engine/json_parse.js",
+  "stats": {
+    "mean_ns": 241821354.67,
+    "median_ns": 240605952.00,
+    "stddev_ns": 3395304.60,
+    "min_ns": 239201024.00,
+    "max_ns": 245657088.00,
+    "p5_ns": 239341516.80,
+    "p95_ns": 245151974.40,
+    "cv": 0.01,
+    "ci_lower_ns": 237979205.82,
+    "ci_upper_ns": 245663503.51,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [239201024.00,240605952.00,245657088.00],
+    "gc": {
+      "avg_minor_words": 42095747.00,
+      "avg_major_words": 2085533.00,
+      "avg_minor_collections": 57.00,
+      "avg_major_collections": 25.00
+    }
+  },
+  "phases": {
+    "parse_ns": 169038.77,
+    "analyze_ns": 15974.04,
+    "compile_ns": 35047.53,
+    "execute_ns": 241605043.41,
+    "total_ns": 241825103.76
+  }
+},
+{
+  "name": "property_access",
+  "file": "bench/engine/property_access.js",
+  "stats": {
+    "mean_ns": 389085269.33,
+    "median_ns": 390048000.00,
+    "stddev_ns": 8489042.45,
+    "min_ns": 380155904.00,
+    "max_ns": 397051904.00,
+    "p5_ns": 381145113.60,
+    "p95_ns": 396351513.60,
+    "cv": 0.02,
+    "ci_lower_ns": 379479013.48,
+    "ci_upper_ns": 398691525.19,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [380155904.00,390048000.00,397051904.00],
+    "gc": {
+      "avg_minor_words": 28892910.00,
+      "avg_major_words": 65152.00,
+      "avg_minor_collections": 34.00,
+      "avg_major_collections": 4.00
+    }
+  },
+  "phases": {
+    "parse_ns": 248909.00,
+    "analyze_ns": 20027.16,
+    "compile_ns": 46014.79,
+    "execute_ns": 399274110.79,
+    "total_ns": 399589061.74
+  }
+},
+{
+  "name": "startup",
+  "file": "bench/engine/startup.js",
+  "stats": {
+    "mean_ns": 83968.00,
+    "median_ns": 77056.00,
+    "stddev_ns": 14712.76,
+    "min_ns": 73984.00,
+    "max_ns": 100864.00,
+    "p5_ns": 74291.20,
+    "p95_ns": 98483.20,
+    "cv": 0.18,
+    "ci_lower_ns": 67318.94,
+    "ci_upper_ns": 100617.06,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [73984.00,77056.00,100864.00],
+    "gc": {
+      "avg_minor_words": 30190.00,
+      "avg_major_words": 91.00,
+      "avg_minor_collections": 6.00,
+      "avg_major_collections": 3.00
+    }
+  },
+  "phases": {
+    "parse_ns": 5006.79,
+    "analyze_ns": 0.00,
+    "compile_ns": 1192.09,
+    "execute_ns": 0.00,
+    "total_ns": 6198.88
+  }
+},
+{
+  "name": "string_concat",
+  "file": "bench/engine/string_concat.js",
+  "stats": {
+    "mean_ns": 130171306.67,
+    "median_ns": 130022912.00,
+    "stddev_ns": 1669593.38,
+    "min_ns": 128580864.00,
+    "max_ns": 131910144.00,
+    "p5_ns": 128725068.80,
+    "p95_ns": 131721420.80,
+    "cv": 0.01,
+    "ci_lower_ns": 128281983.90,
+    "ci_upper_ns": 132060629.44,
+    "count": 3,
+    "outliers_removed": 0,
+    "samples_ns": [128580864.00,130022912.00,131910144.00],
+    "gc": {
+      "avg_minor_words": 11155195.00,
+      "avg_major_words": 633744.00,
+      "avg_minor_collections": 22.00,
+      "avg_major_collections": 11.00
+    }
+  },
+  "phases": {
+    "parse_ns": 191926.96,
+    "analyze_ns": 15974.04,
+    "compile_ns": 36954.88,
+    "execute_ns": 123618125.92,
+    "total_ns": 123862981.80
+  }
+}
+  ]
+}

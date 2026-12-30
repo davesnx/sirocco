@@ -4,4 +4,4 @@
  (package sirocco)
  (flags
   (:standard -open Base))
- (libraries base stdio runtime apis jsc dune-build-info))
+ (libraries base stdio zarith unix runtime apis jsc engine_ast engine_value engine_parser engine_analyzer engine_bytecode engine_vm dune-build-info))

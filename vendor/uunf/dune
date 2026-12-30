@@ -1,0 +1,6 @@
+(library
+ (name uunf)
+ (wrapped false)
+ (flags
+  (:standard -w -a))
+ (modules uunf uunf_data uunf_fmt uunf_string uunf_tmap uunf_tmapbool uunf_tmapbyte))

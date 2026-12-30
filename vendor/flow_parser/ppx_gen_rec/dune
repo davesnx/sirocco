@@ -1,0 +1,5 @@
+(library
+ (name ppx_gen_rec)
+ (kind ppx_rewriter)
+ (libraries ppxlib)
+ (preprocess no_preprocessing))

@@ -1,0 +1,3 @@
+(library
+ (name engine_bytecode)
+ (libraries engine_ast engine_analyzer engine_value))

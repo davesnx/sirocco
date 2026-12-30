@@ -1,0 +1,5 @@
+(library
+ (name engine_intl)
+ (flags
+  (:standard -open Base))
+ (libraries base engine_value engine_unicode))

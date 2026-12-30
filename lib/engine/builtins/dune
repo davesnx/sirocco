@@ -1,0 +1,5 @@
+(library
+ (name engine_builtins)
+ (flags
+  (:standard -open Base))
+ (libraries base zarith engine_value engine_regexp engine_unicode engine_intl))

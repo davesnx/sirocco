@@ -1,0 +1,5 @@
+(test
+ (name test_modules)
+ (flags
+  (:standard -open Base))
+ (libraries base alcotest engine_value engine_modules engine_vm engine_parser engine_analyzer))
